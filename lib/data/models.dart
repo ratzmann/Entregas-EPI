@@ -145,7 +145,9 @@ class Entrega {
   final DateTime data;
   final String observacao;
   final List<EntregaItem> itens;
-  final Uint8List? assinatura;
+
+  /// Foto do colaborador recebendo os EPIs (comprovante de registro).
+  final Uint8List? foto;
 
   const Entrega({
     required this.id,
@@ -156,7 +158,7 @@ class Entrega {
     required this.data,
     required this.observacao,
     required this.itens,
-    this.assinatura,
+    this.foto,
   });
 
   int get totalItens => itens.fold(0, (s, i) => s + i.quantidade);

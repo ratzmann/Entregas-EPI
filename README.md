@@ -18,9 +18,9 @@ Trabalho da disciplina de Desenvolvimento para Dispositivos Móveis (UDESC Alto 
 | RF05 | Cadastro, edição, busca e inativação de colaboradores (CPF validado) |
 | RF06 | Ficha do colaborador com o histórico de EPIs recebidos |
 | RF07 | Cadastro de EPIs com nº do CA, validade do CA, estoque e periodicidade de troca |
-| RF08 | Registro de entrega: colaborador, data, um ou mais EPIs com quantidade, observação e **assinatura na tela** |
+| RF08 | Registro de entrega: colaborador, data, um ou mais EPIs com quantidade, observação e **foto do colaborador como comprovante de registro** |
 | RF09 | Baixa automática do estoque; bloqueio de entrega de EPI sem estoque ou com CA vencido (NR-6) |
-| RF10 | Histórico de entregas com busca e comprovante detalhado (itens, CA, próxima troca e assinatura) |
+| RF10 | Histórico de entregas com busca e comprovante detalhado (itens, CA, próxima troca e foto do comprovante) |
 
 ## Telas
 
@@ -28,7 +28,7 @@ Trabalho da disciplina de Desenvolvimento para Dispositivos Móveis (UDESC Alto 
 2. **Criar acesso** (cadastro de usuário)
 3. **Painel** (indicadores, trocas previstas e últimas entregas)
 4. **Entregas** (lista com busca)
-5. **Nova entrega** (formulário com seleção de EPIs e assinatura)
+5. **Nova entrega** (formulário com seleção de EPIs e foto do comprovante)
 6. **Detalhe da entrega** (comprovante)
 7. **Colaboradores** (lista com busca)
 8. **Ficha do colaborador** (dados e histórico)
@@ -41,7 +41,7 @@ Trabalho da disciplina de Desenvolvimento para Dispositivos Móveis (UDESC Alto 
 | Requisito | Onde está |
 |-----------|-----------|
 | Pelo menos 5 telas (grupo de 3) | 11 telas, listadas acima |
-| Componentes de interface gráfica | Formulários, `DropdownButtonFormField`, `SwitchListTile`, `showDatePicker`, `NavigationBar`, `Card`, `FloatingActionButton`, diálogos e uma área de assinatura própria (`CustomPainter`) |
+| Componentes de interface gráfica | Formulários, `DropdownButtonFormField`, `SwitchListTile`, `showDatePicker`, `NavigationBar`, `Card`, `FloatingActionButton`, diálogos e captura de foto pela câmera/galeria (`image_picker`) |
 | ListView | `ListView.separated` nas listas de entregas, colaboradores e EPIs; `ListView` nos formulários e no painel |
 | Navegação entre telas | `Navigator.push`/`pop` com retorno de resultado e `NavigationBar` com 4 abas |
 | Persistência de dados | SQLite (`sqflite`) com 5 tabelas e transação na baixa de estoque; sessão em `shared_preferences` |
@@ -77,7 +77,7 @@ lib/
 │   └── repositorios.dart     # consultas e regras (estoque, trocas previstas)
 ├── services/app_services.dart# sessão do usuário e acesso aos repositórios
 ├── screens/                  # uma tela por arquivo
-└── widgets/                  # logo, assinatura, componentes comuns
+└── widgets/                  # logo, foto do comprovante, componentes comuns
 ```
 
 ## Modelo de dados
@@ -86,7 +86,7 @@ lib/
 usuarios (id, nome, email, senha_hash)
 colaboradores (id, nome, cpf, matricula, setor, funcao, ativo)
 epis (id, nome, ca, validade_ca, estoque, periodicidade_dias)
-entregas (id, colaborador_id → colaboradores, usuario_id → usuarios, data, observacao, assinatura)
+entregas (id, colaborador_id → colaboradores, usuario_id → usuarios, data, observacao, foto)
 entrega_itens (id, entrega_id → entregas, epi_id → epis, quantidade)
 ```
 

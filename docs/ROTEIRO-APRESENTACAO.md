@@ -45,9 +45,10 @@ Dados que serão digitados durante a demonstração:
 > medicina do trabalho.
 >
 > O problema que ele resolve: a NR-6 obriga a empresa a entregar EPI gratuitamente,
-> registrar essa entrega e ter a assinatura do colaborador. Muitas empresas ainda
-> fazem isso em ficha de papel. Com o app, o técnico registra a entrega no
-> celular, o colaborador assina na tela e o estoque é atualizado na hora."
+> registrar essa entrega e ter o comprovante de que o colaborador recebeu. Muitas
+> empresas ainda fazem isso em ficha de papel. Com o app, o técnico registra a
+> entrega no celular, tira uma foto do colaborador como comprovante de registro e
+> o estoque é atualizado na hora."
 
 ### 2. Tela de login
 **Na tela:** mostrar a tela de login.
@@ -160,21 +161,21 @@ Tocar em **ENTREGAR EPI**.
 - Adicionar **1 Luva de raspa**, **1 Luva nitrílica** e **1 Capacete**.
 - Na luva nitrílica, tentar aumentar além de 4 → o botão **+** trava no estoque.
 - Escrever uma observação: `Primeira entrega - admissão`.
-- **Pedir para alguém da turma (ou o professor) assinar na tela.**
+- Em **Comprovante de registro**, tocar em **Tirar foto** e fotografar alguém da turma (ou o professor).
 - Tocar em **REGISTRAR ENTREGA**.
 
 > "O formulário tem três passos: colaborador e data, os EPIs com a quantidade, e
-> a assinatura. Seguindo a NR-6, o app **não deixa entregar EPI com CA vencido**,
-> e a quantidade não passa do estoque. A assinatura é desenhada com o dedo — fizemos
-> esse componente do zero com `CustomPainter` — e é salva como imagem PNG junto com
-> a entrega."
+> o comprovante de registro. Seguindo a NR-6, o app **não deixa entregar EPI com CA
+> vencido**, e a quantidade não passa do estoque. O comprovante é uma foto do
+> colaborador, tirada pela câmera ou escolhida da galeria com o pacote
+> `image_picker`, e é salva junto com a entrega."
 
 ### 13. Comprovante da entrega
 **Na tela:** de volta à ficha, tocar na entrega que acabou de aparecer.
 
 > "Este é o comprovante: colaborador, data e hora, quem entregou, cada EPI com
-> o CA e a **data da próxima troca**, e a assinatura do colaborador com o termo
-> de recebimento da NR-6."
+> o CA e a **data da próxima troca**, e a foto do colaborador como comprovante de
+> registro, com o termo de recebimento da NR-6."
 
 ### 14. Histórico de entregas
 **Na tela:** voltar, ir à aba **Entregas** e depois ao **Painel**.
@@ -218,7 +219,7 @@ Cada integrante fala uma linha:
 | Como a lista atualiza depois de salvar? | A tela de cadastro faz `Navigator.pop(true)`; quem abriu recebe o `true` e recarrega (`lib/screens/home_screen.dart`). | Integrante 2 |
 | Como o CPF é validado? | Cálculo dos dois dígitos verificadores (`lib/core/formatos.dart`), e o banco tem `UNIQUE` no CPF. | Integrante 2 |
 | E se faltar estoque no meio da entrega? | Tudo roda em uma transação (`db.transaction`); se um item falha, nada é gravado (`lib/data/repositorios.dart`). | Integrante 3 |
-| Como a assinatura é salva? | Os traços são desenhados com `CustomPainter`, convertidos em PNG e gravados como BLOB na tabela `entregas`. | Integrante 3 |
+| Como o comprovante é salvo? | A foto vem da câmera ou galeria pelo `image_picker`, é reduzida para no máximo 1280 px e gravada como BLOB na coluna `foto` da tabela `entregas`. | Integrante 3 |
 | Como são calculadas as trocas previstas? | Para cada colaborador e EPI, pega a última entrega e soma a periodicidade; mostra as vencidas e as que vencem em até 15 dias. | Integrante 3 |
 | Funciona sem internet? | Sim: banco local, fontes e logo vão dentro do app. | Qualquer um |
 
@@ -233,6 +234,6 @@ Cada integrante fala uma linha:
 | EPIs | `lib/screens/epis_screen.dart`, `lib/screens/epi_form_screen.dart` |
 | Colaboradores | `lib/screens/colaboradores_screen.dart`, `lib/screens/colaborador_form_screen.dart`, `lib/screens/colaborador_detalhe_screen.dart` |
 | Entregas | `lib/screens/entrega_form_screen.dart`, `lib/screens/entrega_detalhe_screen.dart`, `lib/screens/entregas_screen.dart` |
-| Assinatura | `lib/widgets/assinatura_pad.dart` |
+| Comprovante de registro (foto) | `lib/widgets/foto_comprovante.dart` |
 | Banco e regras | `lib/data/database.dart`, `lib/data/repositorios.dart` |
 | Testes | `test/app_test.dart`, `test/login_test.dart` |

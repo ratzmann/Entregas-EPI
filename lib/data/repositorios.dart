@@ -164,7 +164,7 @@ class NovaEntrega {
   final DateTime data;
   final String observacao;
   final Map<int, int> quantidadePorEpi;
-  final Uint8List? assinatura;
+  final Uint8List? foto;
 
   const NovaEntrega({
     required this.colaboradorId,
@@ -172,7 +172,7 @@ class NovaEntrega {
     required this.data,
     required this.quantidadePorEpi,
     this.observacao = '',
-    this.assinatura,
+    this.foto,
   });
 }
 
@@ -211,7 +211,7 @@ class EntregaRepositorio {
         'usuario_id': nova.usuarioId,
         'data': nova.data.toIso8601String(),
         'observacao': nova.observacao.trim(),
-        'assinatura': nova.assinatura,
+        'foto': nova.foto,
       });
       for (final item in nova.quantidadePorEpi.entries) {
         await txn.insert('entrega_itens', {
@@ -272,7 +272,7 @@ class EntregaRepositorio {
     ];
   }
 
-  /// Carrega uma entrega completa, incluindo a imagem da assinatura.
+  /// Carrega uma entrega completa, incluindo a foto do comprovante.
   Future<Entrega?> porId(int id) async {
     final lista = await db.rawQuery(
       '''
@@ -296,7 +296,7 @@ class EntregaRepositorio {
       data: DateTime.parse(l['data'] as String),
       observacao: l['observacao'] as String,
       itens: itens[id] ?? const [],
-      assinatura: l['assinatura'] as Uint8List?,
+      foto: l['foto'] as Uint8List?,
     );
   }
 

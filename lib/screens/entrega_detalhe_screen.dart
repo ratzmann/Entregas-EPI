@@ -6,7 +6,8 @@ import '../services/app_services.dart';
 import '../theme/hc_theme.dart';
 import '../widgets/comuns.dart';
 
-/// Comprovante da entrega: itens, CA de cada EPI, próxima troca e assinatura.
+/// Comprovante da entrega: itens, CA de cada EPI, próxima troca e foto do
+/// colaborador (comprovante de registro).
 class EntregaDetalheScreen extends StatefulWidget {
   final int entregaId;
   const EntregaDetalheScreen({super.key, required this.entregaId});
@@ -98,19 +99,22 @@ class _EntregaDetalheScreenState extends State<EntregaDetalheScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Eyebrow('Assinatura do colaborador'),
+              const Eyebrow('Comprovante de registro'),
               const SizedBox(height: 8),
               Card(
                 clipBehavior: Clip.antiAlias,
-                child: e.assinatura == null
+                child: e.foto == null
                     ? const Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('Entrega registrada sem assinatura.'),
+                        child: Text(
+                          'Entrega registrada sem foto do colaborador.',
+                        ),
                       )
-                    : Container(
-                        color: Colors.white,
-                        padding: const EdgeInsets.all(8),
-                        child: Image.memory(e.assinatura!, height: 150),
+                    : Image.memory(
+                        e.foto!,
+                        height: 280,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
                       ),
               ),
               const SizedBox(height: 12),

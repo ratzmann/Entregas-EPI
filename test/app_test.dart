@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:entregas_epi/core/formatos.dart';
 import 'package:entregas_epi/core/senha.dart';
 import 'package:entregas_epi/data/database.dart';
@@ -67,6 +69,7 @@ void main() {
           usuarioId: 1,
           data: DateTime.now(),
           quantidadePorEpi: {capacete.id!: 2},
+          foto: Uint8List.fromList([1, 2, 3]),
         ),
       );
 
@@ -74,6 +77,7 @@ void main() {
       expect(depois.estoque, capacete.estoque - 2);
       final entrega = await entregas.porId(id);
       expect(entrega!.itens.single.quantidade, 2);
+      expect(entrega.foto, [1, 2, 3]);
       expect(await entregas.listar(colaboradorId: 1), hasLength(1));
     });
 

@@ -8,7 +8,9 @@ class AppDatabase {
   AppDatabase._();
 
   static const _nomeArquivo = 'entregas_epi.db';
-  static const _versao = 1;
+
+  /// v2: a assinatura deu lugar à foto do colaborador (comprovante de registro).
+  static const _versao = 2;
 
   /// [caminho] permite usar um banco em memória nos testes.
   static Future<Database> abrir({
@@ -23,6 +25,13 @@ class AppDatabase {
       onCreate: (db, _) async {
         await _criarEsquema(db);
         if (comDadosDemo) await _inserirDadosDemo(db);
+      },
+      onUpgrade: (db, versaoAntiga, _) async {
+        if (versaoAntiga < 2) {
+          // Entregas antigas mantêm a assinatura na coluna antiga e ficam sem
+          // foto; as novas passam a gravar a foto.
+          await db.execute('ALTER TABLE entregas ADD COLUMN foto BLOB');
+        }
       },
     );
   }
@@ -62,7 +71,7 @@ class AppDatabase {
           usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
           data TEXT NOT NULL,
           observacao TEXT NOT NULL DEFAULT '',
-          assinatura BLOB
+          foto BLOB
         )''')
       ..execute('''
         CREATE TABLE entrega_itens (

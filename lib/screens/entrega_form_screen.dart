@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../core/formatos.dart';
@@ -5,10 +7,11 @@ import '../data/models.dart';
 import '../data/repositorios.dart';
 import '../services/app_services.dart';
 import '../theme/hc_theme.dart';
-import '../widgets/assinatura_pad.dart';
 import '../widgets/comuns.dart';
+import '../widgets/foto_comprovante.dart';
 
-/// Registro de entrega de EPI: colaborador, itens, data e assinatura.
+/// Registro de entrega de EPI: colaborador, itens, data e foto do colaborador
+/// como comprovante de registro.
 class EntregaFormScreen extends StatefulWidget {
   /// Pré-seleciona o colaborador quando aberta a partir da ficha dele.
   final int? colaboradorId;
@@ -21,12 +24,12 @@ class EntregaFormScreen extends StatefulWidget {
 class _EntregaFormScreenState extends State<EntregaFormScreen> {
   final _form = GlobalKey<FormState>();
   final _observacao = TextEditingController();
-  final _assinatura = AssinaturaController();
   final Map<int, int> _quantidades = {};
 
   Future<(List<Colaborador>, List<Epi>)>? _dados;
   int? _colaboradorId;
   DateTime _data = DateTime.now();
+  Uint8List? _foto;
   bool _salvando = false;
 
   @override
@@ -52,7 +55,6 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
   @override
   void dispose() {
     _observacao.dispose();
-    _assinatura.dispose();
     super.dispose();
   }
 
@@ -93,10 +95,10 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
       mostrarMensagem(context, 'Selecione ao menos um EPI.', erro: true);
       return;
     }
-    if (_assinatura.vazia) {
+    if (_foto == null) {
       mostrarMensagem(
         context,
-        'Peça ao colaborador para assinar o recebimento.',
+        'Adicione a foto do colaborador como comprovante de registro.',
         erro: true,
       );
       return;
@@ -112,7 +114,7 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
           data: _data,
           observacao: _observacao.text,
           quantidadePorEpi: Map.of(_quantidades),
-          assinatura: await _assinatura.exportarPng(),
+          foto: _foto,
         ),
       );
       if (!mounted) return;
@@ -221,22 +223,15 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Eyebrow('3 · Assinatura do colaborador'),
-                    ),
-                    TextButton.icon(
-                      onPressed: _assinatura.limpar,
-                      icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Limpar'),
-                    ),
-                  ],
+                const Eyebrow('3 · Comprovante de registro'),
+                const SizedBox(height: 8),
+                FotoComprovante(
+                  foto: _foto,
+                  onAlterar: (f) => setState(() => _foto = f),
                 ),
-                AssinaturaPad(controller: _assinatura),
                 const SizedBox(height: 8),
                 Text(
-                  'Ao assinar, o colaborador declara ter recebido os EPIs e as '
+                  'A foto registra o colaborador recebendo os EPIs e as '
                   'orientações de uso, guarda e conservação (NR-6).',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
