@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:entregas_epi/core/formatos.dart';
@@ -6,6 +7,7 @@ import 'package:entregas_epi/data/database.dart';
 import 'package:entregas_epi/data/models.dart';
 import 'package:entregas_epi/data/repositorios.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -185,5 +187,78 @@ void main() {
       expect(trocas.single.vencida, isTrue);
       expect(trocas.single.colaboradorId, 2);
     });
+
+    test('filtra EPIs por categoria e busca', () async {
+      final epis = EpiRepositorio(db);
+      final maos = await epis.listar(categoria: CategoriaEpi.maosBracos);
+      expect(maos.map((e) => e.nome), ['Luva nitrílica']);
+      expect(
+        await epis.listar(
+          categoria: CategoriaEpi.maosBracos,
+          busca: 'capacete',
+        ),
+        isEmpty,
+      );
+      expect((await epis.listar()).length, 6);
+    });
+
+    test('editar EPI preserva a categoria', () async {
+      final epis = EpiRepositorio(db);
+      final luva = (await epis.listar(busca: 'Luva')).single;
+      await epis.salvar(
+        Epi(
+          id: luva.id,
+          nome: luva.nome,
+          ca: luva.ca,
+          validadeCa: luva.validadeCa,
+          estoque: 99,
+          periodicidadeDias: luva.periodicidadeDias,
+          categoria: luva.categoria,
+        ),
+      );
+      final salvo = (await epis.listar(busca: 'Luva')).single;
+      expect(salvo.categoria, CategoriaEpi.maosBracos);
+      expect(salvo.estoque, 99);
+    });
+  });
+
+  test('migração 2→3 mantém EPIs e sugere categoria', () async {
+    final dir = await Directory.systemTemp.createTemp('epi_mig');
+    final caminho = p.join(dir.path, 'v2.db');
+    final v2 = await databaseFactory.openDatabase(
+      caminho,
+      options: OpenDatabaseOptions(
+        version: 2,
+        onCreate: (d, _) async {
+          await d.execute(
+            'CREATE TABLE epis (id INTEGER PRIMARY KEY AUTOINCREMENT, '
+            'nome TEXT NOT NULL, ca TEXT NOT NULL, validade_ca TEXT NOT NULL, '
+            'estoque INTEGER NOT NULL, periodicidade_dias INTEGER NOT NULL)',
+          );
+          for (final nome in ['Luva de raspa', 'Creme protetor']) {
+            await d.insert('epis', {
+              'nome': nome,
+              'ca': '1',
+              'validade_ca': '2030-01-01',
+              'estoque': 3,
+              'periodicidade_dias': 30,
+            });
+          }
+        },
+      ),
+    );
+    await v2.close();
+
+    final db = await AppDatabase.abrir(caminho: caminho);
+    final lista = await EpiRepositorio(db).listar();
+    expect(
+      {for (final e in lista) e.nome: e.categoria},
+      {
+        'Creme protetor': CategoriaEpi.outros,
+        'Luva de raspa': CategoriaEpi.maosBracos,
+      },
+    );
+    await db.close();
+    await dir.delete(recursive: true);
   });
 }

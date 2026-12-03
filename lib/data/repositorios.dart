@@ -122,12 +122,22 @@ class EpiRepositorio {
   final Database db;
   EpiRepositorio(this.db);
 
-  Future<List<Epi>> listar({String busca = ''}) async {
-    final b = '%${busca.trim()}%';
+  Future<List<Epi>> listar({String busca = '', CategoriaEpi? categoria}) async {
+    final condicoes = <String>[];
+    final args = <Object>[];
+    if (busca.trim().isNotEmpty) {
+      final b = '%${busca.trim()}%';
+      condicoes.add('(nome LIKE ? OR ca LIKE ?)');
+      args.addAll([b, b]);
+    }
+    if (categoria != null) {
+      condicoes.add('categoria = ?');
+      args.add(categoria.name);
+    }
     final r = await db.query(
       'epis',
-      where: busca.trim().isEmpty ? null : '(nome LIKE ? OR ca LIKE ?)',
-      whereArgs: busca.trim().isEmpty ? null : [b, b],
+      where: condicoes.isEmpty ? null : condicoes.join(' AND '),
+      whereArgs: args.isEmpty ? null : args,
       orderBy: 'nome COLLATE NOCASE',
     );
     return r.map(Epi.fromMap).toList();

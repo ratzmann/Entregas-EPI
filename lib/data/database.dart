@@ -2,6 +2,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../core/senha.dart';
+import 'models.dart';
 
 /// Abre o banco SQLite local do app e cria o esquema na primeira execução.
 class AppDatabase {
@@ -10,7 +11,8 @@ class AppDatabase {
   static const _nomeArquivo = 'entregas_epi.db';
 
   /// v2: a assinatura deu lugar à foto do colaborador (comprovante de registro).
-  static const _versao = 2;
+  /// v3: categoria NR-6 nos EPIs.
+  static const _versao = 3;
 
   /// [caminho] permite usar um banco em memória nos testes.
   static Future<Database> abrir({
@@ -31,6 +33,27 @@ class AppDatabase {
           // Entregas antigas mantêm a assinatura na coluna antiga e ficam sem
           // foto; as novas passam a gravar a foto.
           await db.execute('ALTER TABLE entregas ADD COLUMN foto BLOB');
+        }
+        if (versaoAntiga < 3) {
+          // EPIs já cadastrados recebem a categoria sugerida pelo nome; o que
+          // não casar com nenhuma palavra-chave fica em "Outros".
+          await db.execute(
+            "ALTER TABLE epis ADD COLUMN categoria TEXT NOT NULL DEFAULT 'outros'",
+          );
+          final epis = await db.query('epis', columns: ['id', 'nome']);
+          final batch = db.batch();
+          for (final e in epis) {
+            batch.update(
+              'epis',
+              {
+                'categoria': CategoriaEpi.sugerirPeloNome(e['nome'] as String)
+                    .name,
+              },
+              where: 'id = ?',
+              whereArgs: [e['id']],
+            );
+          }
+          await batch.commit(noResult: true);
         }
       },
     );
@@ -62,7 +85,8 @@ class AppDatabase {
           ca TEXT NOT NULL,
           validade_ca TEXT NOT NULL,
           estoque INTEGER NOT NULL CHECK (estoque >= 0),
-          periodicidade_dias INTEGER NOT NULL
+          periodicidade_dias INTEGER NOT NULL,
+          categoria TEXT NOT NULL DEFAULT 'outros'
         )''')
       ..execute('''
         CREATE TABLE entregas (
@@ -96,12 +120,47 @@ class AppDatabase {
     });
 
     final epis = [
-      ('Capacete de segurança classe B', '31469', '2028-03-10', 40, 730),
-      ('Óculos de proteção incolor', '10346', '2027-08-22', 60, 180),
-      ('Protetor auricular tipo plug', '5745', '2027-01-15', 120, 30),
-      ('Luva nitrílica', '38150', '2027-12-05', 4, 15),
-      ('Botina de segurança com bico', '42291', '2028-06-30', 18, 365),
-      ('Respirador PFF2', '39203', '2026-10-01', 35, 7),
+      (
+        'Capacete de segurança classe B',
+        '31469',
+        '2028-03-10',
+        40,
+        730,
+        CategoriaEpi.cabeca,
+      ),
+      (
+        'Óculos de proteção incolor',
+        '10346',
+        '2027-08-22',
+        60,
+        180,
+        CategoriaEpi.olhosFace,
+      ),
+      (
+        'Protetor auricular tipo plug',
+        '5745',
+        '2027-01-15',
+        120,
+        30,
+        CategoriaEpi.auditiva,
+      ),
+      ('Luva nitrílica', '38150', '2027-12-05', 4, 15, CategoriaEpi.maosBracos),
+      (
+        'Botina de segurança com bico',
+        '42291',
+        '2028-06-30',
+        18,
+        365,
+        CategoriaEpi.pesPernas,
+      ),
+      (
+        'Respirador PFF2',
+        '39203',
+        '2026-10-01',
+        35,
+        7,
+        CategoriaEpi.respiratoria,
+      ),
     ];
     for (final e in epis) {
       batch.insert('epis', {
@@ -110,6 +169,7 @@ class AppDatabase {
         'validade_ca': e.$3,
         'estoque': e.$4,
         'periodicidade_dias': e.$5,
+        'categoria': e.$6.name,
       });
     }
 
