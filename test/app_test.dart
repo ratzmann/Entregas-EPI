@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:entregas_epi/core/formatos.dart';
 import 'package:entregas_epi/core/senha.dart';
 import 'package:entregas_epi/data/database.dart';
+import 'package:entregas_epi/data/models.dart';
 import 'package:entregas_epi/data/repositorios.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -25,6 +26,67 @@ void main() {
       expect(Formatos.periodicidade(365), '1 ano');
       expect(Formatos.periodicidade(90), '3 meses');
       expect(Formatos.periodicidade(7), '7 dias');
+    });
+  });
+
+  group('Epi', () {
+    DateTime hojeMais(int d) {
+      final n = DateTime.now();
+      return DateTime(n.year, n.month, n.day).add(Duration(days: d));
+    }
+
+    Epi epi(DateTime validade) => Epi(
+      nome: 'X',
+      ca: '1',
+      validadeCa: validade,
+      estoque: 1,
+      periodicidadeDias: 30,
+    );
+
+    test('CA a vencer nos limites de 30 dias', () {
+      expect(epi(hojeMais(-1)).caVencido, isTrue);
+      expect(epi(hojeMais(-1)).caVencendo, isFalse);
+      expect(epi(hojeMais(0)).diasParaVencerCa, 0);
+      expect(epi(hojeMais(0)).caVencendo, isTrue);
+      expect(epi(hojeMais(30)).caVencendo, isTrue);
+      expect(epi(hojeMais(31)).caVencendo, isFalse);
+      expect(epi(hojeMais(31)).diasParaVencerCa, 31);
+    });
+
+    test('alertasCa lista vencidos primeiro e ignora os distantes', () {
+      final r = alertasCa([
+        epi(hojeMais(20)),
+        epi(hojeMais(90)),
+        epi(hojeMais(-5)),
+      ]);
+      expect(r.map((e) => e.diasParaVencerCa), [-5, 20]);
+    });
+
+    test('categoria desconhecida vira outros', () {
+      expect(CategoriaEpi.fromNome('xyz'), CategoriaEpi.outros);
+      expect(CategoriaEpi.fromNome(null), CategoriaEpi.outros);
+      expect(CategoriaEpi.fromNome('maosBracos'), CategoriaEpi.maosBracos);
+    });
+
+    test('sugere categoria pelo nome', () {
+      final casos = {
+        'Luva nitrílica': CategoriaEpi.maosBracos,
+        'ÓCULOS de proteção': CategoriaEpi.olhosFace,
+        'oculos ampla visao': CategoriaEpi.olhosFace,
+        'Capacete classe B': CategoriaEpi.cabeca,
+        'Protetor auricular plug': CategoriaEpi.auditiva,
+        'Abafador concha': CategoriaEpi.auditiva,
+        'Respirador PFF2': CategoriaEpi.respiratoria,
+        'Máscara semifacial': CategoriaEpi.respiratoria,
+        'Botina com bico': CategoriaEpi.pesPernas,
+        'Cinto paraquedista': CategoriaEpi.quedas,
+        'Talabarte duplo': CategoriaEpi.quedas,
+        'Avental de raspa': CategoriaEpi.troncoCorpo,
+        'Creme protetor': CategoriaEpi.outros,
+      };
+      casos.forEach((nome, esperado) {
+        expect(CategoriaEpi.sugerirPeloNome(nome), esperado, reason: nome);
+      });
     });
   });
 

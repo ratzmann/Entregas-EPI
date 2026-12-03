@@ -77,6 +77,59 @@ class Colaborador {
   };
 }
 
+/// Grupos de EPI do anexo I da NR-6. Gravado no banco pelo [name].
+enum CategoriaEpi {
+  cabeca('Cabeça'),
+  olhosFace('Olhos e face'),
+  auditiva('Auditiva'),
+  respiratoria('Respiratória'),
+  maosBracos('Mãos e braços'),
+  pesPernas('Pés e pernas'),
+  troncoCorpo('Tronco e corpo'),
+  quedas('Contra quedas'),
+  outros('Outros');
+
+  final String rotulo;
+  const CategoriaEpi(this.rotulo);
+
+  /// Valor nulo ou desconhecido vira [outros].
+  static CategoriaEpi fromNome(String? nome) => CategoriaEpi.values.firstWhere(
+    (c) => c.name == nome,
+    orElse: () => CategoriaEpi.outros,
+  );
+
+  static const _palavrasChave = [
+    (['luva', 'mangote'], maosBracos),
+    (['oculos', 'protetor facial', 'viseira'], olhosFace),
+    (['capacete', 'touca', 'capuz'], cabeca),
+    (['auricular', 'abafador', 'plug'], auditiva),
+    (['respirador', 'mascara', 'pff'], respiratoria),
+    (['botina', 'bota', 'calcado', 'perneira'], pesPernas),
+    (['cinto', 'talabarte', 'trava-queda'], quedas),
+    (['avental', 'macacao', 'jaleco', 'vestimenta'], troncoCorpo),
+  ];
+
+  /// Sugere a categoria pelo nome do EPI (sem diferenciar maiúsculas/acentos).
+  static CategoriaEpi sugerirPeloNome(String nomeEpi) {
+    final n = _semAcento(nomeEpi.toLowerCase());
+    for (final (palavras, categoria) in _palavrasChave) {
+      if (palavras.any(n.contains)) return categoria;
+    }
+    return outros;
+  }
+
+  static String _semAcento(String s) {
+    const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
+    const para = 'aaaaaeeeeiiiiooooouuuuc';
+    final b = StringBuffer();
+    for (final ch in s.split('')) {
+      final i = de.indexOf(ch);
+      b.write(i < 0 ? ch : para[i]);
+    }
+    return b.toString();
+  }
+}
+
 /// Equipamento de Proteção Individual. [ca] é o Certificado de Aprovação
 /// emitido pelo Ministério do Trabalho; [periodicidadeDias] é o intervalo
 /// recomendado de troca.
@@ -87,6 +140,7 @@ class Epi {
   final DateTime validadeCa;
   final int estoque;
   final int periodicidadeDias;
+  final CategoriaEpi categoria;
 
   const Epi({
     this.id,
@@ -95,9 +149,23 @@ class Epi {
     required this.validadeCa,
     required this.estoque,
     required this.periodicidadeDias,
+    this.categoria = CategoriaEpi.outros,
   });
 
   bool get caVencido => validadeCa.isBefore(_hoje());
+
+  /// Dias de calendário até a validade do CA (negativo se já venceu).
+  int get diasParaVencerCa {
+    final h = DateTime.now();
+    return DateTime.utc(
+      validadeCa.year,
+      validadeCa.month,
+      validadeCa.day,
+    ).difference(DateTime.utc(h.year, h.month, h.day)).inDays;
+  }
+
+  /// CA ainda válido, mas vencendo nos próximos 30 dias.
+  bool get caVencendo => !caVencido && diasParaVencerCa <= 30;
   bool get estoqueBaixo => estoque <= 5;
 
   factory Epi.fromMap(Map<String, Object?> m) => Epi(
@@ -107,6 +175,7 @@ class Epi {
     validadeCa: DateTime.parse(m['validade_ca'] as String),
     estoque: m['estoque'] as int,
     periodicidadeDias: m['periodicidade_dias'] as int,
+    categoria: CategoriaEpi.fromNome(m['categoria'] as String?),
   );
 
   Map<String, Object?> toMap() => {
@@ -116,8 +185,14 @@ class Epi {
     'validade_ca': _isoDate(validadeCa),
     'estoque': estoque,
     'periodicidade_dias': periodicidadeDias,
+    'categoria': categoria.name,
   };
 }
+
+/// EPIs com CA vencido ou vencendo em até 30 dias, do mais urgente ao menos.
+List<Epi> alertasCa(List<Epi> epis) =>
+    epis.where((e) => e.caVencido || e.caVencendo).toList()
+      ..sort((a, b) => a.validadeCa.compareTo(b.validadeCa));
 
 class EntregaItem {
   final int epiId;
