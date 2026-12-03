@@ -54,6 +54,13 @@ class Formatos {
     return dias == 1 ? '1 dia' : '$dias dias';
   }
 
+  /// Texto da etiqueta de CA a vencer (ex.: "CA vence em 12 dias").
+  static String prazoCa(int dias) => switch (dias) {
+    0 => 'CA vence hoje',
+    1 => 'CA vence em 1 dia',
+    _ => 'CA vence em $dias dias',
+  };
+
   static String somenteDigitos(String s) => s.replaceAll(RegExp(r'\D'), '');
 
   static String cpf(String s) {

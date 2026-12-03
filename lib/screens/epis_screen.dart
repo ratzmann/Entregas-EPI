@@ -4,6 +4,7 @@ import '../core/formatos.dart';
 import '../data/models.dart';
 import '../services/app_services.dart';
 import '../theme/hc_theme.dart';
+import '../widgets/categoria_icone.dart';
 import '../widgets/comuns.dart';
 import 'epi_form_screen.dart';
 import 'home_screen.dart';
@@ -18,6 +19,7 @@ class EpisScreen extends StatefulWidget {
 
 class _EpisScreenState extends State<EpisScreen> {
   String _busca = '';
+  CategoriaEpi? _categoria;
   Future<List<Epi>>? _lista;
 
   @override
@@ -27,7 +29,12 @@ class _EpisScreenState extends State<EpisScreen> {
   }
 
   Future<List<Epi>> _carregar() =>
-      AppServices.of(context).epis.listar(busca: _busca);
+      AppServices.of(context).epis.listar(busca: _busca, categoria: _categoria);
+
+  void _filtrar(CategoriaEpi? c) => setState(() {
+    _categoria = c;
+    _lista = _carregar();
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +53,28 @@ class _EpisScreenState extends State<EpisScreen> {
             }),
           ),
         ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: const Text('Todos'),
+                selected: _categoria == null,
+                onSelected: (_) => _filtrar(null),
+              ),
+              for (final c in CategoriaEpi.values) ...[
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  avatar: Icon(c.icone, size: 18),
+                  label: Text(c.rotulo),
+                  selected: _categoria == c,
+                  onSelected: (_) => _filtrar(c),
+                ),
+              ],
+            ],
+          ),
+        ),
         Expanded(
           child: FutureBuilder<List<Epi>>(
             future: _lista,
@@ -55,9 +84,11 @@ class _EpisScreenState extends State<EpisScreen> {
               }
               final lista = snap.data!;
               if (lista.isEmpty) {
-                return const EstadoVazio(
+                return EstadoVazio(
                   icone: Icons.health_and_safety_outlined,
-                  titulo: 'Nenhum EPI encontrado',
+                  titulo: _categoria == null
+                      ? 'Nenhum EPI encontrado'
+                      : 'Nenhum EPI nesta categoria',
                 );
               }
               return ListView.separated(
@@ -105,6 +136,21 @@ class _EpiCard extends StatelessWidget {
                       epi.nome,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Icon(
+                          epi.categoria.icone,
+                          size: 14,
+                          color: HcColors.inkMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          epi.categoria.rotulo,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       'CA ${epi.ca} · válido até ${Formatos.data(epi.validadeCa)}\n'
@@ -114,6 +160,12 @@ class _EpiCard extends StatelessWidget {
                     if (epi.caVencido) ...[
                       const SizedBox(height: 6),
                       const Etiqueta('CA vencido', cor: HcColors.danger),
+                    ] else if (epi.caVencendo) ...[
+                      const SizedBox(height: 6),
+                      Etiqueta(
+                        Formatos.prazoCa(epi.diasParaVencerCa),
+                        cor: HcColors.amber,
+                      ),
                     ],
                   ],
                 ),

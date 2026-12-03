@@ -29,6 +29,12 @@ void main() {
       expect(Formatos.periodicidade(90), '3 meses');
       expect(Formatos.periodicidade(7), '7 dias');
     });
+
+    test('formata prazo do CA', () {
+      expect(Formatos.prazoCa(0), 'CA vence hoje');
+      expect(Formatos.prazoCa(1), 'CA vence em 1 dia');
+      expect(Formatos.prazoCa(12), 'CA vence em 12 dias');
+    });
   });
 
   group('Epi', () {

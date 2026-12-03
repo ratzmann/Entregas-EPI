@@ -4,6 +4,7 @@ import '../core/formatos.dart';
 import '../data/models.dart';
 import '../data/repositorios.dart';
 import '../services/app_services.dart';
+import '../widgets/categoria_icone.dart';
 import '../widgets/comuns.dart';
 
 class EpiFormScreen extends StatefulWidget {
@@ -33,7 +34,9 @@ class _EpiFormScreenState extends State<EpiFormScreen> {
   );
   late DateTime? _validade = widget.epi?.validadeCa;
   late int _periodicidade = widget.epi?.periodicidadeDias ?? 30;
+  late CategoriaEpi _categoria = widget.epi?.categoria ?? CategoriaEpi.outros;
   bool _salvando = false;
+  bool _categoriaEscolhida = false;
 
   bool get _editando => widget.epi != null;
 
@@ -72,6 +75,7 @@ class _EpiFormScreenState extends State<EpiFormScreen> {
         validadeCa: _validade!,
         estoque: int.parse(_estoque.text),
         periodicidadeDias: _periodicidade,
+        categoria: _categoria,
       ),
     );
     if (mounted) Navigator.of(context).pop(true);
@@ -140,6 +144,35 @@ class _EpiFormScreenState extends State<EpiFormScreen> {
               ),
               validator: (v) =>
                   (v ?? '').trim().isEmpty ? 'Informe o nome' : null,
+              // Num EPI novo, sugere a categoria pelo nome enquanto o usuário
+              // não escolheu outra.
+              onChanged: (v) {
+                if (_editando || _categoriaEscolhida) return;
+                setState(() => _categoria = CategoriaEpi.sugerirPeloNome(v));
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<CategoriaEpi>(
+              key: ValueKey(_categoria),
+              initialValue: _categoria,
+              decoration: const InputDecoration(labelText: 'Categoria'),
+              items: [
+                for (final c in CategoriaEpi.values)
+                  DropdownMenuItem(
+                    value: c,
+                    child: Row(
+                      children: [
+                        Icon(c.icone, size: 20),
+                        const SizedBox(width: 10),
+                        Text(c.rotulo),
+                      ],
+                    ),
+                  ),
+              ],
+              onChanged: (v) => setState(() {
+                _categoria = v!;
+                _categoriaEscolhida = true;
+              }),
             ),
             const SizedBox(height: 12),
             TextFormField(
