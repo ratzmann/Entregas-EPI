@@ -200,15 +200,25 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
                 const SizedBox(height: 8),
                 Card(
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final epi in epis) ...[
-                        _LinhaEpi(
-                          epi: epi,
-                          quantidade: _quantidades[epi.id] ?? 0,
-                          onAlterar: (d) => _alterarQuantidade(epi, d),
-                        ),
-                        if (epi != epis.last) const Divider(),
-                      ],
+                      for (final c in CategoriaEpi.values)
+                        if (epis.any((e) => e.categoria == c)) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                            child: Eyebrow(c.rotulo),
+                          ),
+                          for (final epi in epis.where(
+                            (e) => e.categoria == c,
+                          )) ...[
+                            _LinhaEpi(
+                              epi: epi,
+                              quantidade: _quantidades[epi.id] ?? 0,
+                              onAlterar: (d) => _alterarQuantidade(epi, d),
+                            ),
+                            const Divider(),
+                          ],
+                        ],
                     ],
                   ),
                 ),
@@ -287,16 +297,17 @@ class _LinhaEpi extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Row(
+                // Wrap: em telas estreitas a etiqueta desce para a linha de baixo.
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'CA ${epi.ca} · estoque ${epi.estoque}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    if (motivo != null) ...[
-                      const SizedBox(width: 6),
-                      Etiqueta(motivo, cor: HcColors.danger),
-                    ],
+                    if (motivo != null) Etiqueta(motivo, cor: HcColors.danger),
                   ],
                 ),
               ],

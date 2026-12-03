@@ -91,4 +91,43 @@ void main() {
 
     await tester.runAsync(db.close);
   });
+
+  testWidgets('painel lista CAs vencidos e a vencer', (tester) async {
+    final db = await abrirLogado(
+      tester,
+      antes: (db) => inserirEpiVencendoEm(db, 10),
+    );
+
+    expect(find.text('CAs vencidos ou a vencer'), findsOneWidget);
+    final secao = find.text('CAS VENCENDO · PRÓXIMOS 30 DIAS');
+    final lista = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(secao, 200, scrollable: lista);
+    // O PFF2 dos dados de demonstração tem CA vencido em 01/10/2026.
+    await tester.scrollUntilVisible(
+      find.text('Abafador concha'),
+      200,
+      scrollable: lista,
+    );
+    expect(find.text('Respirador PFF2'), findsOneWidget);
+    expect(find.text('CA 777'), findsOneWidget);
+
+    await tester.runAsync(db.close);
+  });
+
+  testWidgets('nova entrega agrupa EPIs por categoria', (tester) async {
+    final db = await abrirLogado(tester);
+
+    await tester.tap(find.text('NOVA ENTREGA'));
+    await aguardarBanco(tester);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('MÃOS E BRAÇOS'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('CABEÇA'), findsOneWidget);
+    expect(find.text('CONTRA QUEDAS'), findsNothing);
+
+    await tester.runAsync(db.close);
+  });
 }

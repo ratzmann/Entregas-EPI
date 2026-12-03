@@ -8,6 +8,7 @@ import '../widgets/comuns.dart';
 import '../widgets/entrega_tile.dart';
 import 'colaborador_detalhe_screen.dart';
 import 'entrega_detalhe_screen.dart';
+import 'epi_form_screen.dart';
 import 'home_screen.dart';
 
 class _DadosPainel {
@@ -85,7 +86,8 @@ class _PainelScreenState extends State<PainelScreen> {
         }
         final d = snap.data!;
         final estoqueBaixo = d.epis.where((e) => e.estoqueBaixo).length;
-        final caVencido = d.epis.where((e) => e.caVencido).length;
+        final alertas = alertasCa(d.epis);
+        final algumVencido = alertas.any((e) => e.caVencido);
         return RefreshIndicator(
           onRefresh: _recarregar,
           child: ListView(
@@ -128,10 +130,14 @@ class _PainelScreenState extends State<PainelScreen> {
                     onTap: () => widget.onIrPara(3),
                   ),
                   _Indicador(
-                    'CAs vencidos',
-                    '$caVencido',
+                    'CAs vencidos ou a vencer',
+                    '${alertas.length}',
                     Icons.verified_outlined,
-                    caVencido > 0 ? HcColors.danger : HcColors.success,
+                    algumVencido
+                        ? HcColors.danger
+                        : alertas.isNotEmpty
+                        ? HcColors.amber
+                        : HcColors.success,
                     onTap: () => widget.onIrPara(3),
                   ),
                 ],
@@ -172,6 +178,46 @@ class _PainelScreenState extends State<PainelScreen> {
                           ),
                         ),
                         if (t != d.trocas.take(6).last) const Divider(),
+                      ],
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 24),
+              const Eyebrow('CAs vencendo · próximos 30 dias'),
+              const SizedBox(height: 8),
+              if (alertas.isEmpty)
+                const _CardTexto(
+                  'Nenhum CA vencido ou a vencer nos próximos 30 dias.',
+                )
+              else
+                Card(
+                  child: Column(
+                    children: [
+                      for (final e in alertas) ...[
+                        ListTile(
+                          leading: Icon(
+                            e.caVencido ? Icons.error_outline : Icons.schedule,
+                            color: e.caVencido
+                                ? HcColors.danger
+                                : HcColors.amber,
+                          ),
+                          title: Text(e.nome),
+                          subtitle: Text('CA ${e.ca}'),
+                          trailing: Text(
+                            e.caVencido
+                                ? 'Venceu\n${Formatos.data(e.validadeCa)}'
+                                : 'Vence\n${Formatos.data(e.validadeCa)}',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: e.caVencido
+                                  ? HcColors.danger
+                                  : HcColors.inkMuted,
+                            ),
+                          ),
+                          onTap: () => widget.onAbrir(EpiFormScreen(epi: e)),
+                        ),
+                        if (e != alertas.last) const Divider(),
                       ],
                     ],
                   ),
