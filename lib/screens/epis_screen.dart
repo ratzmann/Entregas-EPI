@@ -11,7 +11,17 @@ import 'home_screen.dart';
 
 class EpisScreen extends StatefulWidget {
   final AbrirTela onAbrir;
-  const EpisScreen({super.key, required this.onAbrir});
+
+  /// Filtro inicial e aviso de mudança, guardados por quem recria a tela.
+  final CategoriaEpi? categoria;
+  final ValueChanged<CategoriaEpi?>? onCategoria;
+
+  const EpisScreen({
+    super.key,
+    required this.onAbrir,
+    this.categoria,
+    this.onCategoria,
+  });
 
   @override
   State<EpisScreen> createState() => _EpisScreenState();
@@ -19,7 +29,7 @@ class EpisScreen extends StatefulWidget {
 
 class _EpisScreenState extends State<EpisScreen> {
   String _busca = '';
-  CategoriaEpi? _categoria;
+  late CategoriaEpi? _categoria = widget.categoria;
   Future<List<Epi>>? _lista;
 
   @override
@@ -31,10 +41,13 @@ class _EpisScreenState extends State<EpisScreen> {
   Future<List<Epi>> _carregar() =>
       AppServices.of(context).epis.listar(busca: _busca, categoria: _categoria);
 
-  void _filtrar(CategoriaEpi? c) => setState(() {
-    _categoria = c;
-    _lista = _carregar();
-  });
+  void _filtrar(CategoriaEpi? c) {
+    widget.onCategoria?.call(c);
+    setState(() {
+      _categoria = c;
+      _lista = _carregar();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

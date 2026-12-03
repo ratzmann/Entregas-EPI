@@ -91,6 +91,10 @@ void main() {
         'Talabarte duplo': CategoriaEpi.quedas,
         'Avental de raspa': CategoriaEpi.troncoCorpo,
         'Creme protetor': CategoriaEpi.outros,
+        'Máscara de solda': CategoriaEpi.olhosFace,
+        'Capacete com viseira': CategoriaEpi.cabeca,
+        'Avental abotoado': CategoriaEpi.troncoCorpo,
+        'Botas de PVC': CategoriaEpi.pesPernas,
       };
       casos.forEach((nome, esperado) {
         expect(CategoriaEpi.sugerirPeloNome(nome), esperado, reason: nome);

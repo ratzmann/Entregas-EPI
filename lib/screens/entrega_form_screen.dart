@@ -138,6 +138,11 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final (colaboradores, epis) = snap.data!;
+          // EPIs na ordem das categorias da NR-6, para agrupar na etapa 2.
+          final porCategoria = [
+            for (final c in CategoriaEpi.values)
+              ...epis.where((e) => e.categoria == c),
+          ];
           if (colaboradores.isEmpty || epis.isEmpty) {
             return EstadoVazio(
               icone: Icons.info_outline,
@@ -202,23 +207,20 @@ class _EntregaFormScreenState extends State<EntregaFormScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final c in CategoriaEpi.values)
-                        if (epis.any((e) => e.categoria == c)) ...[
+                      for (final (i, epi) in porCategoria.indexed) ...[
+                        if (i == 0 ||
+                            porCategoria[i - 1].categoria != epi.categoria)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
-                            child: Eyebrow(c.rotulo),
+                            child: Eyebrow(epi.categoria.rotulo),
                           ),
-                          for (final epi in epis.where(
-                            (e) => e.categoria == c,
-                          )) ...[
-                            _LinhaEpi(
-                              epi: epi,
-                              quantidade: _quantidades[epi.id] ?? 0,
-                              onAlterar: (d) => _alterarQuantidade(epi, d),
-                            ),
-                            const Divider(),
-                          ],
-                        ],
+                        _LinhaEpi(
+                          epi: epi,
+                          quantidade: _quantidades[epi.id] ?? 0,
+                          onAlterar: (d) => _alterarQuantidade(epi, d),
+                        ),
+                        if (i < porCategoria.length - 1) const Divider(),
+                      ],
                     ],
                   ),
                 ),

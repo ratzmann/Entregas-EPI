@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/models.dart';
 import '../services/app_services.dart';
 import '../theme/hc_theme.dart';
 import 'colaborador_form_screen.dart';
@@ -22,6 +23,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _aba = 0;
   // Incrementado para recarregar a aba atual depois de um cadastro.
   int _versao = 0;
+  // Fica aqui porque a aba é recriada a cada recarga; assim o filtro de
+  // categoria dos EPIs sobrevive a um cadastro ou edição.
+  CategoriaEpi? _categoriaEpis;
 
   static const _titulos = ['Painel', 'Entregas', 'Colaboradores', 'EPIs'];
 
@@ -42,7 +46,11 @@ class _HomeScreenState extends State<HomeScreen> {
       case 2:
         return ColaboradoresScreen(onAbrir: _abrir);
       default:
-        return EpisScreen(onAbrir: _abrir);
+        return EpisScreen(
+          onAbrir: _abrir,
+          categoria: _categoriaEpis,
+          onCategoria: (c) => _categoriaEpis = c,
+        );
     }
   }
 

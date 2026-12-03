@@ -85,6 +85,16 @@ void main() {
     expect(find.text('Luva nitrílica'), findsOneWidget);
     expect(find.text('Abafador concha'), findsNothing);
 
+    // Editar e salvar um EPI não pode perder o filtro escolhido.
+    await tester.tap(find.text('Luva nitrílica'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('SALVAR ALTERAÇÕES'));
+    await tester.tap(find.text('SALVAR ALTERAÇÕES'));
+    await aguardarBanco(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Luva nitrílica'), findsOneWidget);
+    expect(find.text('Abafador concha'), findsNothing);
+
     await tester.enterText(find.byType(TextField).first, 'capacete');
     await aguardarBanco(tester);
     expect(find.text('Nenhum EPI nesta categoria'), findsOneWidget);
@@ -127,6 +137,15 @@ void main() {
     );
     expect(find.text('CABEÇA'), findsOneWidget);
     expect(find.text('CONTRA QUEDAS'), findsNothing);
+    // 6 EPIs de demonstração: divisores só entre eles, nenhum após o último.
+    final cardEpis = find.ancestor(
+      of: find.text('Luva nitrílica'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: cardEpis, matching: find.byType(Divider)),
+      findsNWidgets(5),
+    );
 
     await tester.runAsync(db.close);
   });

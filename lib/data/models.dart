@@ -98,10 +98,12 @@ enum CategoriaEpi {
     orElse: () => CategoriaEpi.outros,
   );
 
+  // A ordem importa: a primeira regra que casar vence. "Capacete com viseira"
+  // é cabeça, e "máscara de solda" é proteção dos olhos e face (NR-6).
   static const _palavrasChave = [
     (['luva', 'mangote'], maosBracos),
-    (['oculos', 'protetor facial', 'viseira'], olhosFace),
     (['capacete', 'touca', 'capuz'], cabeca),
+    (['oculos', 'protetor facial', 'viseira', 'solda'], olhosFace),
     (['auricular', 'abafador', 'plug'], auditiva),
     (['respirador', 'mascara', 'pff'], respiratoria),
     (['botina', 'bota', 'calcado', 'perneira'], pesPernas),
@@ -112,8 +114,10 @@ enum CategoriaEpi {
   /// Sugere a categoria pelo nome do EPI (sem diferenciar maiúsculas/acentos).
   static CategoriaEpi sugerirPeloNome(String nomeEpi) {
     final n = _semAcento(nomeEpi.toLowerCase());
+    // Casa só no início de palavra: "bota" pega "botas", mas não "abotoado".
+    bool temPalavra(String p) => RegExp('(^|[^a-z0-9])$p').hasMatch(n);
     for (final (palavras, categoria) in _palavrasChave) {
-      if (palavras.any(n.contains)) return categoria;
+      if (palavras.any(temPalavra)) return categoria;
     }
     return outros;
   }
